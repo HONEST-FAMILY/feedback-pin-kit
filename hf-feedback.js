@@ -766,7 +766,7 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      if (self.nameBox) self.closeName(true);
+      if (self.nameBox) self.dismissName();
       else if (self.composing) self.closeComposer();
       else if (self.openCard) self.closeCard();
       else if (self.panel) self.closePanel();
@@ -1098,11 +1098,17 @@
     store('session', 'hffb-on', this.on ? String(Date.now()) : null);
     this.applyMode();
     if (!this.on) {
+      if (this.nameRequired) this.closeName(true);
       this.closeComposer();
       this.closeCard();
       this.showHover(null);
     } else {
       this.hideNudge();
+      if (!this.name) {
+        // '나중에'가 있는 창을 연 채 키보드로 모드를 켰으면 이름이 필수인 창으로 다시 연다
+        if (this.nameBox && !this.nameRequired) this.closeName(false);
+        this.askName();
+      }
     }
   };
 
@@ -1157,8 +1163,9 @@
       .catch(function () {});
   };
 
+  // 피드백 모드가 켜진 채 열었으면(초대 링크, 팀 링크, 켠 채로 넘어온 화면) 앞서 '나중에'를 눌렀어도 다시 묻는다
   Feedback.prototype.greet = function () {
-    if (this.name || this.greeted || store('session', 'hffb-name-later')) return false;
+    if (this.name || this.greeted || (!this.on && store('session', 'hffb-name-later'))) return false;
     this.greeted = true;
     this.askName();
     return true;
@@ -1169,19 +1176,22 @@
     if (this.nameBox) return;
     this.showCursorHint(null);
     var changing = !!this.name;
+    // 피드백 모드에서는 담당자 이름이 필수다. '나중에' 대신 '피드백 모드 끄기'만 두어, 이름을 넣어야 피드백을 남길 수 있다
+    var required = !changing && this.on;
     var wrap = el('div', 'namebg');
     wrap.innerHTML =
       '<form class="namecard" role="dialog" aria-modal="true" aria-label="담당자 이름">' +
       '<div class="t">담당자님 이름을 입력해주세요</div>' +
       '<p>남기시는 피드백과 댓글에 이 이름으로 표시돼요.</p>' +
       '<input name="who" maxlength="40" autocomplete="name" placeholder="이름" value="' + esc(this.name) + '">' +
-      '<div class="acts"><button type="button" class="btn later">' + (changing ? '취소' : '나중에') + '</button><button type="submit" class="btn pri">확인</button></div>' +
+      '<div class="acts"><button type="button" class="btn later">' + (changing ? '취소' : required ? '피드백 모드 끄기' : '나중에') + '</button><button type="submit" class="btn pri">확인</button></div>' +
       '</form>';
     this.root.appendChild(wrap);
     this.nameBox = wrap;
+    this.nameRequired = required;
     var input = wrap.querySelector('input');
     setTimeout(function () { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }, 30);
-    wrap.querySelector('.later').addEventListener('click', function () { self.closeName(true); });
+    wrap.querySelector('.later').addEventListener('click', function () { self.dismissName(); });
     wrap.querySelector('form').addEventListener('submit', function (e) {
       e.preventDefault();
       var value = input.value.trim().slice(0, 40);
@@ -1196,10 +1206,17 @@
     });
   };
 
+  // 이름 창의 왼쪽 버튼과 Esc. 이름이 필수인 창이면 피드백 모드를 끄고(창도 같이 닫힌다), 아니면 '나중에'로 닫는다
+  Feedback.prototype.dismissName = function () {
+    if (this.nameRequired) this.setMode(false);
+    else this.closeName(true);
+  };
+
   Feedback.prototype.closeName = function (skipped) {
     if (!this.nameBox) return;
     if (this.nameBox.parentNode) this.nameBox.parentNode.removeChild(this.nameBox);
     this.nameBox = null;
+    this.nameRequired = false;
     if (skipped && !this.name) store('session', 'hffb-name-later', '1');
     this.showNudge();
   };
@@ -2133,7 +2150,7 @@
     },
     instance: function () { return instance; },
     detectEnv: detectEnv,
-    version: '1.10.0'
+    version: '1.11.0'
   };
 
   if (SCRIPT && SCRIPT.dataset && SCRIPT.dataset.key) {
