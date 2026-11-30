@@ -1738,7 +1738,8 @@
     return '<div class="thread">' + item.comments.map(function (c) {
       var team = c.author === 'team';
       var label = c.action === 'done' ? '수정 완료' : c.action === 'confirm' ? '최종 검수 완료' : c.action === 'reopen' ? (team ? '다시 열기' : '재수정 요청') : '';
-      var who = team ? '어니스트패밀리' + (c.author_name ? ' · ' + c.author_name : '') : (c.author_name || '고객');
+      // 우리 댓글은 남긴 담당자 이름으로 보인다. 대시보드에서 남긴 댓글은 직원 이름(user_name), 팀 링크로 남긴 댓글은 입력한 이름이고, 이름 없이 남은 예전 댓글만 '어니스트패밀리'다
+      var who = team ? (c.user_name || c.author_name || '어니스트패밀리') : (c.author_name || '고객');
       return '<div class="msg' + (team ? ' tm' : '') + '"><div class="who"><b>' + esc(who) + '</b><span>' + esc(when(c.created_at)) + '</span>' +
         (label ? '<span class="ab ' + c.action + '">' + label + '</span>' : '') + '</div>' +
         (c.body ? '<p class="body">' + esc(c.body) + '</p>' : '') + filesHtml(c.files) + '</div>';
