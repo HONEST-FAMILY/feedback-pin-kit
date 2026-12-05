@@ -28,6 +28,7 @@
   };
   var OS_KO = { 'Windows': '윈도우', 'macOS': '맥', 'Android': '안드로이드', 'iOS': 'iOS', 'iPadOS': 'iPadOS', 'Linux': '리눅스', 'ChromeOS': '크롬OS' };
   var STATUS_KO = { open: '남은 것', done: '수정 완료', confirmed: '최종 검수 완료' };
+  var TEAM_LABEL = '제작팀';
 
   var ICON_PIN = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2h7A2.5 2.5 0 0 1 16 4.5v6A2.5 2.5 0 0 1 13.5 13H9l-3.6 3.1a.6.6 0 0 1-1-.45V13.2A2.5 2.5 0 0 1 4 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7.5h5M10 5v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var ICON_LIST = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M7 5.5h9M7 10h9M7 14.5h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="3.8" cy="5.5" r="1.1" fill="currentColor"/><circle cx="3.8" cy="10" r="1.1" fill="currentColor"/><circle cx="3.8" cy="14.5" r="1.1" fill="currentColor"/></svg>';
@@ -1738,8 +1739,8 @@
     return '<div class="thread">' + item.comments.map(function (c) {
       var team = c.author === 'team';
       var label = c.action === 'done' ? '수정 완료' : c.action === 'confirm' ? '최종 검수 완료' : c.action === 'reopen' ? (team ? '다시 열기' : '재수정 요청') : '';
-      // 우리 댓글은 남긴 담당자 이름으로 보인다. 대시보드에서 남긴 댓글은 직원 이름(user_name), 팀 링크로 남긴 댓글은 입력한 이름이고, 이름 없이 남은 예전 댓글만 '어니스트패밀리'다
-      var who = team ? (c.user_name || c.author_name || '어니스트패밀리') : (c.author_name || '고객');
+      // 우리 댓글은 남긴 담당자 이름으로 보인다. 대시보드에서 남긴 댓글은 직원 이름(user_name), 팀 링크로 남긴 댓글은 입력한 이름이고, 이름 없이 남은 예전 댓글만 '제작팀'이다
+      var who = team ? (c.user_name || c.author_name || TEAM_LABEL) : (c.author_name || '고객');
       return '<div class="msg' + (team ? ' tm' : '') + '"><div class="who"><b>' + esc(who) + '</b><span>' + esc(when(c.created_at)) + '</span>' +
         (label ? '<span class="ab ' + c.action + '">' + label + '</span>' : '') + '</div>' +
         (c.body ? '<p class="body">' + esc(c.body) + '</p>' : '') + filesHtml(c.files) + '</div>';
@@ -1748,7 +1749,7 @@
 
   Feedback.prototype.replyHtml = function (item) {
     if (!item.reply) return '';
-    var title = item.status === 'open' ? '어니스트패밀리 답변' : '어니스트패밀리 완료 코멘트' + (item.done_at ? ' · ' + when(item.done_at) : '');
+    var title = item.status === 'open' ? TEAM_LABEL + ' 답변' : TEAM_LABEL + ' 완료 코멘트' + (item.done_at ? ' · ' + when(item.done_at) : '');
     return '<div class="reply"><b>' + esc(title) + '</b>' + esc(item.reply) + '</div>';
   };
 
@@ -2151,7 +2152,7 @@
     },
     instance: function () { return instance; },
     detectEnv: detectEnv,
-    version: '1.11.0'
+    version: '1.11.1'
   };
 
   if (SCRIPT && SCRIPT.dataset && SCRIPT.dataset.key) {
